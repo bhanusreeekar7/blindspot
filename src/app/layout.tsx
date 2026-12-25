@@ -1,21 +1,46 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { DM_Sans, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-display",
   subsets: ["latin"],
+  weight: ["400"],
+});
+
+const dmSans = DM_Sans({
+  variable: "--font-sans",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+  variable: "--font-mono",
   subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
-  title: "BlindSpot — Live Feynman Stress-Test Whiteboard | Sarvam AI",
+  title: "BlindSpot — Live Camera Form Coach & Food Scanner",
   description:
-    "Explain any concept or uploaded PDF out loud in Hinglish or English while Sarvam Voice Agents draw your mental model live, break it when you hand-wave a flaw, and verify your fix with Sarvam Prism.",
+    "Real-time 30 FPS camera exercise form coaching and front-of-pack Indian food scanning with live voice guidance in English, Telugu, Hindi, Kannada, and Tamil.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "BlindSpot",
+  },
+  icons: {
+    icon: "/icon.svg",
+    apple: "/icon.svg",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#F6F3EC",
 };
 
 export default function RootLayout({
@@ -26,9 +51,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      className={`${instrumentSerif.variable} ${dmSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#090B0F] text-[#F3F4F6] font-sans selection:bg-amber-500/30 selection:text-amber-100">
+      <body className="min-h-full bg-[var(--color-bg-page)] text-[var(--color-text-primary)] font-sans selection:bg-[var(--color-accent-soft)] selection:text-[var(--color-text-primary)]">
         {children}
       </body>
     </html>

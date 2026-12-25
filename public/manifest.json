@@ -1,0 +1,18 @@
+{
+  "name": "BlindSpot",
+  "short_name": "BlindSpot",
+  "description": "Scan packaged food labels, log workouts by voice, and track your daily fitness streak.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F4EE",
+  "theme_color": "#F7F4EE",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

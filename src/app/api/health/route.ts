@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { hasSarvamApiKey } from "@/lib/sarvam-client";
-import { getBudgetStatus } from "@/lib/session-store";
+import { hasSarvamKey } from "@/lib/sarvam";
+import { getHubState } from "@/lib/session-bus";
 
 export async function GET() {
-  const sarvamConfigured = hasSarvamApiKey();
+  const sarvamConfigured = hasSarvamKey();
   const samvaadEmbedAppId = process.env.NEXT_PUBLIC_SAMVAAD_APP_ID?.trim() || null;
 
   return NextResponse.json({
@@ -16,7 +16,6 @@ export async function GET() {
     sarvamConfigured,
     samvaadConfigured: Boolean(samvaadEmbedAppId),
     samvaadEmbedAppId,
-    maxSessionSec: Number(process.env.BLINDSPOT_MAX_SESSION_SEC ?? 90),
-    budget: getBudgetStatus(),
+    hubRevision: getHubState().revision,
   });
 }

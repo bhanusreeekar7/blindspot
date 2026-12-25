@@ -1,104 +1,174 @@
 @import "tailwindcss";
-@import "@xyflow/react/dist/style.css";
 
+/*
+ * BlindSpot Color System (OKLCH primitives -> semantic role tokens)
+ * Neutral ramp: Warm chalk-stone (H = 75°, low chroma)
+ * Accent ramp: Deep athletic pine-teal (H = 178°)
+ * Status ramps (>= 30° OKLCH hue separation from accent):
+ *   Positive: Botanical green (H = 148°)
+ *   Caution:  Warm ochre      (H = 70°)
+ *   Negative: Signal crimson  (H = 25°, 153° from accent)
+ */
 :root {
-  --bg-canvas: #090b0f;
-  --bg-surface: #11151c;
-  --bg-elevated: #171c26;
-  --border-subtle: #222a38;
-  --border-strong: #313d52;
-  --ink-primary: #f3f4f6;
-  --ink-muted: #94a3b8;
-  --signal-emerald: #10b981;
-  --signal-crimson: #ef4444;
-  --signal-amber: #f59e0b;
+  /* Primitives (never referenced directly in components) */
+  --stone-50: oklch(0.992 0.004 75);
+  --stone-100: oklch(0.966 0.008 75);
+  --stone-200: oklch(0.930 0.011 75);
+  --stone-300: oklch(0.865 0.012 75);
+  --stone-500: oklch(0.475 0.012 75);
+  --stone-700: oklch(0.395 0.012 75);
+  --stone-900: oklch(0.205 0.012 75);
+  --stone-950: oklch(0.145 0.010 75);
+  --stone-800: oklch(0.245 0.010 75);
+  --stone-250: oklch(0.840 0.008 75);
+
+  --pine-100: oklch(0.935 0.025 178);
+  --pine-600: oklch(0.445 0.095 178);
+  --pine-700: oklch(0.375 0.088 178);
+
+  --green-100: oklch(0.945 0.032 148);
+  --green-600: oklch(0.460 0.128 148);
+
+  --ochre-100: oklch(0.950 0.035 70);
+  --ochre-600: oklch(0.475 0.125 70);
+
+  --crimson-100: oklch(0.945 0.030 25);
+  --crimson-600: oklch(0.490 0.190 25);
+
+  /* Semantic Roles (only tier referenced by components) */
+  --color-bg-page: var(--stone-100);
+  --color-bg-surface: var(--stone-50);
+  --color-bg-raised: var(--stone-200);
+  --color-bg-camera: var(--stone-950);
+  --color-bg-camera-well: var(--stone-800);
+  --color-bg-camera-pill: oklch(0.145 0.010 75 / 0.88);
+  --color-bg-header: oklch(0.966 0.008 75 / 0.94);
+  --color-bg-backdrop: oklch(0.145 0.010 75 / 0.48);
+  --color-bg-ink: var(--stone-900);
+
+  --color-text-primary: var(--stone-900);
+  --color-text-secondary: var(--stone-700);
+  --color-text-muted: var(--stone-500);
+  --color-text-on-ink: var(--stone-50);
+  --color-text-on-camera-muted: var(--stone-250);
+
+  --color-border-subtle: oklch(0.205 0.012 75 / 0.09);
+  --color-border-input: oklch(0.205 0.012 75 / 0.28);
+  --color-border-selected: var(--stone-900);
+
+  --color-accent-solid: var(--pine-600);
+  --color-accent-hover: var(--pine-700);
+  --color-accent-soft: var(--pine-100);
+  --color-accent-text: var(--pine-700);
+
+  --color-status-positive: var(--green-600);
+  --color-status-positive-bg: var(--green-100);
+  --color-status-caution: var(--ochre-600);
+  --color-status-caution-bg: var(--ochre-100);
+  --color-status-negative: var(--crimson-600);
+  --color-status-negative-bg: var(--crimson-100);
+
+  /* Elevation shadows (paired with border: 1px solid transparent for forced-colors mode) */
+  --shadow-surface:
+    0 0 0 1px oklch(0.205 0.012 75 / 0.06),
+    0 1px 2px oklch(0.205 0.012 75 / 0.05),
+    0 4px 12px oklch(0.205 0.012 75 / 0.04);
+  --shadow-elevated:
+    0 0 0 1px oklch(0.205 0.012 75 / 0.08),
+    0 4px 12px oklch(0.205 0.012 75 / 0.06),
+    0 16px 36px oklch(0.205 0.012 75 / 0.08);
 }
 
 @theme inline {
-  --color-background: var(--bg-canvas);
-  --color-foreground: var(--ink-primary);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
 }
 
-/* Custom React Flow dark blueprint theme overrides */
-.react-flow__background {
-  background-color: #090b0f;
+html {
+  scroll-behavior: smooth;
+  scroll-padding-block-start: 68px;
 }
 
-.react-flow__controls {
-  background: #11151c !important;
-  border: 1px solid #222a38 !important;
-  border-radius: 8px !important;
-  box-shadow: none !important;
-  overflow: hidden;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-.react-flow__controls-button {
-  background: #11151c !important;
-  border-bottom: 1px solid #222a38 !important;
-  fill: #94a3b8 !important;
-  color: #94a3b8 !important;
+.shadow-surface {
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-surface);
 }
 
-.react-flow__controls-button:hover {
-  background: #1a2130 !important;
-  fill: #f3f4f6 !important;
+.shadow-elevated {
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-elevated);
 }
 
-.react-flow__attribution {
-  display: none !important;
+.safe-pb {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
 }
 
-/* Fault strobe pulse */
-@keyframes fault-ring {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55), 0 0 24px rgba(239, 68, 68, 0.25);
+/* Touch polish: avoid doubled tap gray highlight */
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Press scale exact 0.96 over 150ms ease-out (disabled buttons excluded) */
+.btn-press {
+  transition-property: transform, background-color, color, border-color, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+.btn-press:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+/* Staggered hero entrance (strictly gated behind prefers-reduced-motion: no-preference) */
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
   }
-  50% {
-    box-shadow: 0 0 0 6px rgba(239, 68, 68, 0), 0 0 32px rgba(239, 68, 68, 0.45);
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
   }
 }
 
-.animate-fault-ring {
-  animation: fault-ring 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-/* Voice bar equalizer */
-@keyframes eq-bar {
-  0%, 100% {
-    transform: scaleY(0.35);
+@media (prefers-reduced-motion: no-preference) {
+  .enter-stagger-1 {
+    animation: hero-enter 300ms ease-out 0ms both;
   }
-  50% {
-    transform: scaleY(1);
+  .enter-stagger-2 {
+    animation: hero-enter 300ms ease-out 100ms both;
+  }
+  .enter-stagger-3 {
+    animation: hero-enter 300ms ease-out 200ms both;
   }
 }
 
-.animate-eq-1 {
-  animation: eq-bar 0.55s ease-in-out infinite;
-}
-.animate-eq-2 {
-  animation: eq-bar 0.42s ease-in-out 0.12s infinite;
-}
-.animate-eq-3 {
-  animation: eq-bar 0.65s ease-in-out 0.22s infinite;
-}
-.animate-eq-4 {
-  animation: eq-bar 0.48s ease-in-out 0.08s infinite;
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .enter-stagger-1,
+  .enter-stagger-2,
+  .enter-stagger-3 {
+    animation: none;
+  }
+  .btn-press:not(:disabled):active {
+    transform: none;
+  }
 }
 
-/* Custom thin scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Clean scrollbars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #242d3d;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #364359;
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

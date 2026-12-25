@@ -1,48 +1,75 @@
-# BlindSpot — Live Feynman Stress-Test Whiteboard
+# BlindSpot
 
-> **Sarvam AI Year-End Hackathon · Track: Resolution 04 — Learn a New Skill**  
-> Explain any concept — or drop a lecture PDF — out loud in **Hinglish, English, Tamil, or Telugu** while **BlindSpot** builds your mental model live on an interactive canvas, **breaks it visually the instant you hand-wave a flaw**, and refuses to let you leave until you heal it.
+**The mirror that speaks before your form breaks.**
 
----
+BlindSpot is a live camera workout form coach, front-or-back Indian food label scanner, and daily gym consistency tracker powered by **Sarvam AI** and on-device **MediaPipe Pose**.
 
-## Why BlindSpot?
-
-Normal AI tutors lecture passively while you nod along. **BlindSpot flips the script using the Feynman Technique:**
-1. **You teach aloud:** Pick a core concept (*How Caching Works*, *JWT Auth*, *DNS Resolution*, *Photosynthesis*) or upload a 1–2 page study PDF.
-2. **Live visual mental model:** As you speak, strict-enum tool calls snap pre-laid-out nodes and animated packet edges into place over **Server-Sent Events (SSE)** in `<50ms`.
-3. **Red Fault Injection (The Feynman Gate):** Skip an edge case (e.g., cache invalidation) and the affected node flashes **crimson red** (`STALE_DATA: DB updated → Redis still serves ₹499!`) with leaking packets while the Hinglish voice agent challenges you aloud.
-4. **Calibrated Mastery Heatmap:** **Sarvam Prism** runs asynchronously off the critical voice path to score your spoken explanation across 4 fixed rubric criteria (`0.08 → 0.94`) with zero added voice latency.
-5. **BlindSpot Report Card:** Auto-caps sessions at **90 seconds** and generates a grade (`S/A/B/C`) plus a 3-bullet revision card via **Sarvam 105B**.
+It speaks real-time corrections, food verdicts, and hands-free set logs in **English**, **Telugu**, **Hindi**, **Kannada**, and **Tamil**.
 
 ---
 
-## Sarvam AI Products Used
+## What BlindSpot Does
 
-| Sarvam Product | Role in BlindSpot | Endpoint / Integration |
-| :--- | :--- | :--- |
-| **Voice Agents (Samvaad)** | Real-time Hinglish/Indic voice coaching with `<50ms` strict-enum HTTPS tool calling (`reveal_step`, `inject_fault`, `resolve_fault`) | `POST /api/samvaad/tool` + `@sarvam/voice-agents-embed@1.0.0` |
-| **Sarvam Prism** | Async System-1 calibrated probability scoring (`type: "noul"`) driving the live 4-axis Mastery Heatmap | `POST https://api.sarvam.ai/v2/systemone` (`model: "sarvam-prism"`) |
-| **Sarvam 105B** | Strict-enum tool-calling coach turn engine, custom PDF blueprint compiler, and post-session BlindSpot Report Card | `POST https://api.sarvam.ai/v2/chat/completions` (`model: "sarvam-105b"`) |
-| **Document AI (Extract)** | Pre-call 1–2 page PDF / image lecture notes ingestion into a playable 5-node stress-test blueprint | `POST https://api.sarvam.ai/doc-ai/v1/job/extract` |
-| **Saaras v4 & Bulbul v4 Flash** | Direct live Hinglish/Indic speech-to-text (`mode=codemix`) and expressive TTS voice replies | `POST /speech-to-text` & `POST /text-to-speech` |
+### 1. Live 30 FPS Camera Workout Form Coach
+- Runs **MediaPipe Pose Landmarker (33 body landmarks)** locally in WebAssembly right in the browser — video frames never leave your device.
+- Computes real joint angles every frame for **Bodyweight Squat**, **Push-Up**, **Bicep Curl**, **Overhead Press**, and **Forearm Plank**.
+- Counts only valid full-depth reps, highlights faulty joints in crimson with a live degree readout (e.g. shallow squat at `118°`, sagging hips on push-up, swinging elbows on curls), and plays throttled live voice cues mid-set so you do not have to look at the screen.
+- Includes a hands-free **voice set logger** between sets, automatic **90-second rest timer**, **joint-strain risk check**, and push/pull/legs session blind spots.
+
+### 2. Front-or-Back Packaged Food Scanner
+- **Front-of-pack photos:** Identifies packaged Indian foods via **Sarvam Document AI Parse** (plus optional free **OpenRouter Vision**) and pulls verified nutrition & ingredients from **Open Food Facts**.
+- **Back nutrition labels:** Extracts printed macros, sugar grams, and FSSAI **INS / E-codes** (`INS 150d`, `INS 471`, `INS 621/627/631`, `INS 319`, palm oil, maltodextrin, liquid glucose).
+- **Direct search:** Type any Indian product (e.g. *Kwality Walls Cornetto*, *Maggi*) to inspect its real sugar load, WHO daily % limit, and cleaner Indian swaps.
+- **Strict honesty:** If a label photo does not contain readable sugar numbers, BlindSpot explicitly says so instead of ever defaulting to zero sugar.
+
+### 3. Daily Gym & Clean-Eating Streak
+- Tracks your rolling 7-day consistency, current/best streak, recovery rest days, total sugar dodged, volume lifted, and muscle-group split.
 
 ---
 
-## Quickstart
+## Sarvam AI Stack
+
+| Product | Role in BlindSpot |
+| :--- | :--- |
+| **Bulbul (`bulbul:v4-flash`)** | Real-time mid-rep workout coaching cues, food verdicts, and follow-up voice answers in `en-IN`, `te-IN`, `hi-IN`, `kn-IN`, and `ta-IN`. |
+| **Saaras (`saaras:v4`)** | Hands-free voice set logging and spoken food Q&A with code-mixed Indian speech support. |
+| **Sarvam 105B (`sarvam-105b` & `sarvam-105b-conversations`)** | Tool-calling workout logger, concise spoken coaching cues, structured label normalization, and Indian food swap recommendations. |
+| **Sarvam Prism (`sarvam-prism`)** | Calibrated food risk signals (misleading claim, blood-sugar spike, ultra-processed) and training strain/fatigue checks. |
+| **Document AI (`/doc-ai/v1/job/parse`)** | Layout-aware OCR for real Indian food packets and nutrition tables. |
+| **Voice Agents (Samvaad)** | Sub-50ms HTTPS webhook (`/api/samvaad/tool`) broadcasting live set logs and goal switches to the UI over Server-Sent Events (`/api/stream`). |
+
+---
+
+## Local Setup
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. Configure Sarvam API key (optional — runs in Interactive Demo Mode without a key!)
 cp .env.example .env.local
-# Edit .env.local and add SARVAM_API_KEY=...
+```
 
-# 3. Start development server
+Add your Sarvam key to `.env.local`:
+
+```env
+SARVAM_API_KEY=your_sarvam_key_here
+# Optional: free OpenRouter vision model for front-of-pack logo recognition
+OPENROUTER_API_KEY=
+OPENROUTER_VISION_MODEL=google/gemini-2.0-flash-exp:free
+```
+
+Start the dev server:
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000):
-- **Zero-key Demo Mode:** Click any **Quick Test** button or speak with your browser mic to watch live node reveals, crimson fault injection, Feynman pushback, and Report Card generation immediately.
-- **Sarvam Live Mode:** Add `SARVAM_API_KEY` in `.env.local` and restart `npm run dev` to activate live **Saaras v4**, **Sarvam 105B**, **Sarvam Prism**, **Bulbul v4 Flash**, and **Document AI**.
-- **Samvaad Dashboard Setup:** Click the **Settings** icon in the top bar to copy the exact System Prompt + 3 HTTPS Tool JSON schemas for your Sarvam Indus Voice Agent and fire a live `<50ms` webhook test.
+Open `http://localhost:3000`.
+
+---
+
+## Verification
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```

@@ -1,5 +1,5 @@
-import { BlindSpotApp } from "@/components/BlindSpotApp";
+import { BlindSpotWebsite } from "@/components/BlindSpotWebsite";
 
-export default function HomePage() {
-  return <BlindSpotApp />;
+export default function Home() {
+  return <BlindSpotWebsite />;
 }

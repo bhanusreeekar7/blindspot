@@ -2,63 +2,64 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  appendTranscript,
-  executeInjectFault,
-  executeRevealStep,
-  executeResolveFault,
-  getLatestSession,
-  getSession,
-  updateRubricScores,
-} from "@/lib/session-store";
-import { scoreRubricWithPrism } from "@/lib/sarvam-client";
+  addHubWorkoutSet,
+  getHubState,
+  setHubFoodDecision,
+  setHubGoal,
+  triggerHubRestTimer,
+} from "@/lib/session-bus";
+import { analyzeWorkoutSession } from "@/lib/workout-engine";
 
-const toolPayloadSchema = z.object({
-  session_id: z.string().optional(),
-  action: z.enum(["reveal_step", "inject_fault", "resolve_fault"]),
-  node_id: z.string().min(1),
-  fault_id: z.string().optional(),
-  fix_label: z.string().optional(),
-  utterance: z.string().optional(),
+const samvaadSchema = z.object({
+  action: z.enum([
+    "get_context",
+    "switch_profile",
+    "log_set",
+    "log_food_decision",
+    "start_rest_timer",
+  ]),
+  goal: z.enum(["gym_cut", "muscle_gain", "diabetic_parent", "clean_daily"]).optional(),
+  exercise: z.string().optional(),
+  weight_kg: z.coerce.number().optional(),
+  reps: z.coerce.number().optional(),
+  rpe: z.coerce.number().optional(),
+  pain_note: z.string().optional(),
+  decision: z.enum(["skipped", "swapped", "kept"]).optional(),
+  seconds: z.coerce.number().optional(),
 });
 
-function verifySamvaadSignature(req: NextRequest, rawBody: string): boolean {
+function verifySignature(req: NextRequest, rawBody: string): boolean {
   const secret = process.env.SARVAM_WEBHOOK_SECRET?.trim();
-  if (!secret) return true; // Optional in local dev; enforced when signing secret is set
-
+  if (!secret) return true;
   const ts = req.headers.get("sarvam-timestamp");
-  const sigHeader = req.headers.get("sarvam-signature");
-  if (!ts || !sigHeader) return false;
-
-  const expectedHex = createHmac("sha256", secret)
-    .update(`${ts}.${rawBody}`)
-    .digest("hex");
-  const providedHex = sigHeader.replace(/^sha256=/, "");
-
-  if (expectedHex.length !== providedHex.length) return false;
-  return timingSafeEqual(Buffer.from(expectedHex), Buffer.from(providedHex));
+  const sig = req.headers.get("sarvam-signature");
+  if (!ts || !sig) return false;
+  const expected = createHmac("sha256", secret).update(`${ts}.${rawBody}`).digest("hex");
+  const provided = sig.replace(/^sha256=/, "");
+  if (expected.length !== provided.length) return false;
+  return timingSafeEqual(Buffer.from(expected), Buffer.from(provided));
 }
 
 /**
  * <50ms deterministic HTTPS Tool Webhook for Sarvam Voice Agents (Samvaad).
- * Executes pure in-memory blueprint state mutations, broadcasts an SSE snapshot immediately,
- * and schedules Sarvam Prism rubric scoring asynchronously off the critical voice hot path.
+ * Mutates live mobile app state over SSE without blocking voice turn latency.
  */
 export async function POST(req: NextRequest) {
   const t0 = performance.now();
   const rawBody = await req.text();
 
-  if (!verifySamvaadSignature(req, rawBody)) {
+  if (!verifySignature(req, rawBody)) {
     return NextResponse.json({ ok: false, error: "Invalid Sarvam-Signature" }, { status: 401 });
   }
 
-  let parsedJson: unknown;
+  let json: unknown;
   try {
-    parsedJson = JSON.parse(rawBody);
+    json = JSON.parse(rawBody);
   } catch {
-    return NextResponse.json({ ok: false, error: "Invalid JSON payload" }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
   }
 
-  const parsed = toolPayloadSchema.safeParse(parsedJson);
+  const parsed = samvaadSchema.safeParse(json);
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: "Invalid tool arguments", details: parsed.error.flatten() },
@@ -66,43 +67,80 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { session_id, action, node_id, fault_id, fix_label, utterance } = parsed.data;
-  const session = (session_id ? getSession(session_id) : undefined) ?? getLatestSession();
+  const data = parsed.data;
+  const latencyMs = Math.max(1, Math.round(performance.now() - t0));
 
-  if (!session) {
-    return NextResponse.json(
-      { ok: false, error: "No active BlindSpot whiteboard session found." },
-      { status: 404 }
+  if (data.action === "get_context") {
+    const hub = getHubState();
+    const workout = analyzeWorkoutSession(hub.workoutSets);
+    return NextResponse.json({
+      ok: true,
+      goal: hub.goal,
+      active_scan: hub.activeScan
+        ? {
+            product_name: hub.activeScan.productName,
+            score: hub.activeScan.score,
+            verdict: hub.activeScan.verdict,
+            sugar_cubes_per_100g: hub.activeScan.sugarCubesPer100g,
+            treadmill_mins: hub.activeScan.treadmillMinsToBurn,
+            flags: hub.activeScan.flags.map((f) => f.title),
+          }
+        : null,
+      workout_today: {
+        total_sets: workout.totalSets,
+        total_volume_kg: workout.totalVolumeKg,
+        by_group: workout.byGroup,
+        blind_spots: workout.blindSpots.map((b) => b.title),
+      },
+      webhook_latency_ms: latencyMs,
+    });
+  }
+
+  if (data.action === "switch_profile") {
+    const goal = data.goal ?? "diabetic_parent";
+    const state = setHubGoal(goal, latencyMs);
+    return NextResponse.json({
+      ok: true,
+      goal: state.goal,
+      revision: state.revision,
+      webhook_latency_ms: latencyMs,
+    });
+  }
+
+  if (data.action === "log_set") {
+    const added = addHubWorkoutSet(
+      {
+        exercise: data.exercise || "Working Set",
+        weightKg: data.weight_kg ?? 0,
+        reps: data.reps ?? 10,
+        rpe: data.rpe,
+        painNote: data.pain_note,
+      },
+      latencyMs
     );
-  }
-
-  if (utterance?.trim()) {
-    appendTranscript(session, {
-      role: "learner",
-      text: utterance.trim(),
-      language: session.language,
-    });
-    // Fire Sarvam Prism asynchronously so webhook stays <50ms!
-    void scoreRubricWithPrism(session).then(({ scores, latencyMs, source }) => {
-      updateRubricScores(session, scores, source, latencyMs);
+    return NextResponse.json({
+      ok: true,
+      logged_set: added.set,
+      revision: added.state.revision,
+      webhook_latency_ms: latencyMs,
     });
   }
 
-  let result: Record<string, unknown>;
-  if (action === "reveal_step") {
-    result = executeRevealStep(session, node_id);
-  } else if (action === "inject_fault") {
-    result = executeInjectFault(session, node_id, fault_id);
-  } else {
-    result = executeResolveFault(session, node_id, fix_label);
+  if (data.action === "log_food_decision") {
+    const state = setHubFoodDecision(data.decision ?? "skipped", latencyMs);
+    return NextResponse.json({
+      ok: true,
+      decision: data.decision ?? "skipped",
+      revision: state.revision,
+      webhook_latency_ms: latencyMs,
+    });
   }
 
-  const totalLatencyMs = Math.max(1, Math.round(performance.now() - t0));
-
+  const state = triggerHubRestTimer(data.seconds ?? 90, latencyMs);
   return NextResponse.json({
-    ...result,
-    session_id: session.id,
-    revision: session.revision,
-    webhook_latency_ms: totalLatencyMs,
+    ok: true,
+    rest_seconds: state.restTimerSeconds,
+    revision: state.revision,
+    webhook_latency_ms: latencyMs,
   });
 }
